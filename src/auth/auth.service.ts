@@ -1,0 +1,217 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { RegisterMosqueAdminDto } from './dto/register-mosque-admin.dto.js';
+import { PasswordHasher } from '@nestjs/authentication';
+import { ApprovalStatus, Role } from '../generated/prisma/enums.js';
+import { RegisterUserDto } from './dto/register-user.dto.js';
+import { UpdateUserApprovalDto, UpdateUserDto } from './dto/update-user.dto.js';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly passwordHasher: PasswordHasher,
+  ) {}
+
+  async registerMosqueAdmin(dto: RegisterMosqueAdminDto) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: {
+        phoneNumber: dto.phoneNumber,
+      },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('Phone number is already registered.');
+    }
+
+    const passwordHash = await this.passwordHasher.hash(dto.password);
+
+    const createAdmin = await this.prisma.user.create({
+      data: {
+        fullName: dto.fullName,
+        phoneNumber: dto.phoneNumber,
+        passwordHash,
+        role: Role.MOSQUE_ADMIN,
+        approvalStatus: ApprovalStatus.PENDING,
+        adminMosque: {
+          create: {
+            name: dto.mosque.name,
+            address: dto.mosque.address,
+            status: ApprovalStatus.PENDING,
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phoneNumber: true,
+        role: true,
+        approvalStatus: true,
+        adminMosque: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    return createAdmin;
+  }
+
+  async registerUser(dto: RegisterUserDto) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: {
+        phoneNumber: dto.phoneNumber,
+      },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('Phone number is already registered.');
+    }
+    const { password, ...userData } = dto;
+    const passwordHash = await this.passwordHasher.hash(password);
+    const newUser = {
+      passwordHash,
+      ...userData,
+    };
+
+    const createUser = await this.prisma.user.create({
+      data: newUser,
+      select: {
+        id: true,
+        fullName: true,
+        phoneNumber: true,
+        role: true,
+        approvalStatus: true,
+        mosqueId: true,
+      },
+    });
+
+    return createUser;
+  }
+
+  async updateUser(userId: string, dto: UpdateUserDto) {
+    return this.prisma.user.update({
+      where: {
+        id: userId,
+      },
+      data: dto,
+    });
+  }
+
+  async approveMosqueAdminOrNot(userId: string, dto: UpdateUserApprovalDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: {
+          id: userId,
+        },
+        select: {
+          id: true,
+          role: true,
+          approvalStatus: true,
+          adminMosque: {
+            select: {
+              id: true,
+              status: true,
+            },
+          },
+        },
+      });
+
+      // console.log(user);
+
+      if (!user || user.role !== Role.MOSQUE_ADMIN || !user.adminMosque) {
+        throw new NotFoundException(
+          `Mosque admin is not found with this id : ${userId}`,
+        );
+      }
+
+      if (
+        user.approvalStatus ===
+        (ApprovalStatus.APPROVED || ApprovalStatus.REJECTED)
+      ) {
+        throw new BadRequestException(
+          `Mosque admin is already ${user.approvalStatus}`,
+        );
+      }
+
+      const updateAdmin = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          approvalStatus: dto.approvalStatus,
+        },
+        select: {
+          id: true,
+          fullName: true,
+          phoneNumber: true,
+          role: true,
+          approvalStatus: true,
+        },
+      });
+
+      const updatedMosque = await tx.mosque.update({
+        where: { mosqueAdminId: user.id },
+        data: { status: dto.approvalStatus },
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          status: true,
+        },
+      });
+
+      return {
+        message: `Mosque Admin and Mosque have been ${dto.approvalStatus.toLowerCase()}.`,
+        admin: updateAdmin,
+        mosque: updatedMosque,
+      };
+    });
+  }
+
+  async approveGeneralUserOrNot(userId: string, dto: UpdateUserApprovalDto) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
+      select: {
+        id: true,
+        approvalStatus: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(
+        `General user is not found with this id : ${userId}`,
+      );
+    }
+
+    if (user.approvalStatus === dto.approvalStatus) {
+      throw new BadRequestException(`user is already ${user.approvalStatus}`);
+    }
+
+    const updateUser = await this.prisma.user.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        approvalStatus: dto.approvalStatus,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phoneNumber: true,
+        role: true,
+        approvalStatus: true,
+      },
+    });
+    return updateUser;
+  }
+}

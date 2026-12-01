@@ -1,0 +1,46 @@
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { AuthService } from './auth.service.js';
+import { ResponseMessage } from '../common/decorators/response-message.decorators.js';
+import { RegisterMosqueAdminDto } from './dto/register-mosque-admin.dto.js';
+import { RegisterUserDto } from './dto/register-user.dto.js';
+import { UpdateUserApprovalDto, UpdateUserDto } from './dto/update-user.dto.js';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  @Post('/register/mosque-admin')
+  @ResponseMessage('Registration submitted. Pending Super Admin approval')
+  async registerMosqueAdmin(@Body() dto: RegisterMosqueAdminDto) {
+    return await this.authService.registerMosqueAdmin(dto);
+  }
+
+  @Post('/register/user')
+  @ResponseMessage('Registration submitted. Pending Mosque Admin approval')
+  async registerUser(@Body() dto: RegisterUserDto) {
+    return await this.authService.registerUser(dto);
+  }
+
+  @Put('/update/user/:id')
+  @ResponseMessage('your name has been updated successfully')
+  async updateUser(@Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return await this.authService.updateUser(id, dto);
+  }
+
+  @Put('/approve-or-not/general-user/:id')
+  async approveGeneralUserOrNot(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserApprovalDto,
+  ) {
+    return await this.authService.approveGeneralUserOrNot(id, dto);
+  }
+
+  @Put('/approve-or-not/mosque-admin/:id')
+  // @ResponseMessage('')
+  async approveMosqueAdminOrNot(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserApprovalDto,
+  ) {
+    return await this.authService.approveMosqueAdminOrNot(id, dto);
+  }
+}

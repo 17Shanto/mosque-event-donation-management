@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  GENERAL_USER
+  MOSQUE_ADMIN
+  SUPER_ADMIN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id             String         @id @default(uuid())
+  phoneNumber    String         @unique
+  passwordHash   String
+  fullName       String
+  role           Role           @default(GENERAL_USER)
+  approvalStatus ApprovalStatus @default(PENDING)
+
+  // 1. Relation for MOSQUE_ADMIN (owns/manages one mosque)
+  adminMosque    Mosque?        @relation("MosqueAdmin")
+
+  // 2. Relation for GENERAL_USER (belongs to one mosque)
+  mosqueId       String?
+  mosque         Mosque?        @relation("MosqueMembers", fields: [mosqueId], references: [id], onDelete: SetNull)
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([mosqueId, approvalStatus])
+}
+
+model Mosque {
+  id            String         @id @default(uuid())
+  name          String
+  address       String
+  status        ApprovalStatus @default(PENDING)
+
+  // Admin who registered and manages this mosque
+  mosqueAdminId String         @unique
+  mosqueAdmin   User           @relation("MosqueAdmin", fields: [mosqueAdminId], references: [id], onDelete: Cascade)
+
+  // General users registered under this mosque
+  members       User[]         @relation("MosqueMembers")
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([status])
+}
