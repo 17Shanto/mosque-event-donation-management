@@ -77,4 +77,14 @@ export class UsersService {
     }
     return mosqueAdmin;
   }
+
+  async retrieveUserListByMosqueId(id: string) {
+    const userList = await this.prisma.user.findMany({
+      where: {
+        mosqueId: id,
+      },
+      select: this.userBaseSelect,
+    });
+    return userList;
+  }
 }

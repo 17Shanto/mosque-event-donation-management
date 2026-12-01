@@ -36,4 +36,10 @@ export class UsersController {
   async getMosqueAdminById(@Param('id') id: string) {
     return await this.usersService.retrieveUserById(id);
   }
+
+  @Get('/mosque/:id')
+  @ResponseMessage('User list of this mosque retrieved successfully')
+  async retrieveUserListByMosqueId(@Param('id') id: string) {
+    return await this.usersService.retrieveUserListByMosqueId(id);
+  }
 }
