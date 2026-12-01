@@ -24,6 +24,12 @@ enum ApprovalStatus {
   REJECTED
 }
 
+enum PaymentStatus {
+  UNPAID
+  DUE
+  PAID
+}
+
 model User {
   id             String         @id @default(uuid())
   phoneNumber    String         @unique
@@ -32,34 +38,85 @@ model User {
   role           Role           @default(GENERAL_USER)
   approvalStatus ApprovalStatus @default(PENDING)
 
-  // 1. Relation for MOSQUE_ADMIN (owns/manages one mosque)
-  adminMosque    Mosque?        @relation("MosqueAdmin")
+  //Relation for MOSQUE_ADMIN (owns/manages one mosque)
+  adminMosque Mosque? @relation("MosqueAdmin")
 
-  // 2. Relation for GENERAL_USER (belongs to one mosque)
-  mosqueId       String?
-  mosque         Mosque?        @relation("MosqueMembers", fields: [mosqueId], references: [id], onDelete: SetNull)
+  //Relation for GENERAL_USER (belongs to one mosque)
+  mosqueId String?
+  mosque   Mosque? @relation("MosqueMembers", fields: [mosqueId], references: [id], onDelete: SetNull)
 
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  // Relation with Donation Entries
+  donationEntries DonationEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([mosqueId, approvalStatus])
 }
 
 model Mosque {
-  id            String         @id @default(uuid())
-  name          String
-  address       String
-  status        ApprovalStatus @default(PENDING)
+  id      String         @id @default(uuid())
+  name    String
+  address String
+  status  ApprovalStatus @default(PENDING)
 
   // Admin who registered and manages this mosque
-  mosqueAdminId String         @unique
-  mosqueAdmin   User           @relation("MosqueAdmin", fields: [mosqueAdminId], references: [id], onDelete: Cascade)
+  mosqueAdminId String @unique
+  mosqueAdmin   User   @relation("MosqueAdmin", fields: [mosqueAdminId], references: [id], onDelete: Cascade)
 
   // General users registered under this mosque
-  members       User[]         @relation("MosqueMembers")
+  members User[] @relation("MosqueMembers")
 
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  // Relation with Event 
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([status])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  eventDate   DateTime
+  isActive    Boolean
+
+  // Relation with Mosque
+  mosqueId  String
+  mosque    Mosque   @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Reation with Donation Entry
+  entries DonationEntry[]
+
+  @@index([mosqueId, isActive])
+}
+
+model DonationEntry {
+  id          String        @id @default(uuid())
+  donorName   String
+  address     String
+  totalAmount Decimal       @db.Decimal(12, 2)
+  paidAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  dueAmount   Decimal       @db.Decimal(12, 2)
+  status      PaymentStatus @default(UNPAID)
+
+  // Relations
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  // Link to Register Users
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Prevent adding the same registered user twice to the same event
+  @@unique([eventId, userId])
+  @@index([eventId, status])
+  @@index([userId])
 }
