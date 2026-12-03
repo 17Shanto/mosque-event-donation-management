@@ -1,15 +1,15 @@
-import { IsDate, IsString, IsUUID } from "class-validator";
+import { IsDate, IsString, IsUUID } from 'class-validator';
 
 export class CreateEventDto {
-    @IsString()
-    title: string;
+  @IsString()
+  title: string;
 
-    @IsString()
-    description: string;
+  @IsString()
+  description: string;
 
-    @IsDate()
-    eventDate: Date;
+  @IsDate()
+  eventDate: Date;
 
-    @IsUUID()
-    mosqueId: string;
+  @IsUUID()
+  mosqueId: string;
 }

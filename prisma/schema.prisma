@@ -75,7 +75,7 @@ model Mosque {
 
 model Event {
   id          String            @id @default(uuid())
-  title       String            // e.g., "Eid-ul-Fitr Donation Drive 2026"
+  title       String           
   description String?
   eventDate   DateTime?
   isActive    Boolean           @default(true)
