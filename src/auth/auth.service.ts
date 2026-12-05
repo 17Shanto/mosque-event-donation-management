@@ -35,7 +35,7 @@ export class AuthService {
     const tokenId = crypto.randomUUID();
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(
-        { sub: userId, phoneNumber },
+        { sub: userId, phoneNumber, jti: tokenId },
         {
           secret:
             this.configService.get<string>('JWT_ACCESS_SECRET') ||
@@ -53,7 +53,7 @@ export class AuthService {
             'refresh-secret',
           expiresIn: (this.configService.get<string>(
             'REFRESH_TOKEN_EXPIRES_AT',
-          ) || '15m') as any,
+          ) || '7d') as any,
         },
       ),
     ]);
@@ -96,18 +96,25 @@ export class AuthService {
   }
 
   async logout(refreshTokenStr: string) {
+    let payload: { sub: string; jti: string };
+
     try {
-      const payload = await this.jwtService.verifyAsync(refreshTokenStr, {
+      payload = await this.jwtService.verifyAsync(refreshTokenStr, {
         secret:
           this.configService.get<string>('JWT_REFRESH_SECRET') ||
           'refresh-secret',
       });
-
-      const redisKey = `refresh_token:${payload.sub}:${payload.jti}`;
-
-      await this.redisClient.del(redisKey);
     } catch (error) {
       throw new UnauthorizedException('Token is already expired or invalid');
+    }
+
+    const redisKey = `refresh_token:${payload.sub}:${payload.jti}`;
+
+    try {
+      const deletedCount = await this.redisClient.del(redisKey);
+    } catch (redisError) {
+      console.error('Redis error during logout:', redisError);
+      throw redisError; // Surfaces the real Redis error instead of 401
     }
 
     return {};
