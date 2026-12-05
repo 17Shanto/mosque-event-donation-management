@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorators.js';
@@ -15,6 +16,11 @@ import { RegisterUserDto } from './dto/register-user.dto.js';
 import { UpdateUserApprovalDto, UpdateUserDto } from './dto/update-user.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refreshToken.dto.js';
+import { JwtStrategy } from '../common/strategis/jwt.strategis.js';
+import { Role } from '../generated/prisma/enums.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
+import { RoleGuard } from '../common/guards/roles.guards.js';
+import { AuthGuard } from '@nestjs/passport';
 
 @Controller('auth')
 export class AuthController {
@@ -47,6 +53,8 @@ export class AuthController {
   }
 
   @Put('/approve-or-not/mosque-admin/:id')
+  @UseGuards(AuthGuard('jwt'), RoleGuard)
+  @Roles(Role.SUPER_ADMIN)
   // @ResponseMessage('')
   async approveMosqueAdminOrNot(
     @Param('id') id: string,
