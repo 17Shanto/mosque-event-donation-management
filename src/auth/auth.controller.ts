@@ -1,9 +1,20 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorators.js';
 import { RegisterMosqueAdminDto } from './dto/register-mosque-admin.dto.js';
 import { RegisterUserDto } from './dto/register-user.dto.js';
 import { UpdateUserApprovalDto, UpdateUserDto } from './dto/update-user.dto.js';
+import { LoginDto } from './dto/login.dto.js';
+import { RefreshTokenDto } from './dto/refreshToken.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -42,5 +53,18 @@ export class AuthController {
     @Body() dto: UpdateUserApprovalDto,
   ) {
     return await this.authService.approveMosqueAdminOrNot(id, dto);
+  }
+
+  @Post('/login')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('user login successfully')
+  async login(@Body() dto: LoginDto) {
+    return await this.authService.login(dto);
+  }
+
+  @Post('logout')
+  @ResponseMessage('Logged out successfully', HttpStatus.OK)
+  async logout(@Body() refreshTokenDto: RefreshTokenDto) {
+    return await this.authService.logout(refreshTokenDto.refreshToken);
   }
 }

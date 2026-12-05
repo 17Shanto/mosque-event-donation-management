@@ -1,9 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterMosqueAdminDto } from './dto/register-mosque-admin.dto.js';
@@ -14,11 +17,14 @@ import { UpdateUserApprovalDto, UpdateUserDto } from './dto/update-user.dto.js';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
+import { LoginDto } from './dto/login.dto.js';
+import { UsersService } from '../users/users.service.js';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly usersService: UsersService,
     private readonly passwordHasher: PasswordHasher,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
@@ -59,6 +65,52 @@ export class AuthService {
       sevenDaysInSeconds,
     );
     return { accessToken, refreshToken };
+  }
+
+  async login(dto: LoginDto) {
+    const { phoneNumber, password } = dto;
+    const user = await this.usersService.retriveUsserByPhoneNumber(phoneNumber);
+
+    if (!user) {
+      throw new NotFoundException(
+        `There is no registered user with this ${phoneNumber} or If you registered already wait for the admin approval.`,
+      );
+    }
+    const isPasswordMatch = await this.passwordHasher.verify(
+      password,
+      user?.passwordHash,
+    );
+
+    if (!isPasswordMatch) {
+      throw new BadRequestException(
+        'Password did not  match. Please try again',
+      );
+    }
+
+    const { passwordHash, ...userWithOutPassword } = user;
+    const tokens = await this.generateTokenPair(user.id, user.phoneNumber);
+    return {
+      ...tokens,
+      userWithOutPassword,
+    };
+  }
+
+  async logout(refreshTokenStr: string) {
+    try {
+      const payload = await this.jwtService.verifyAsync(refreshTokenStr, {
+        secret:
+          this.configService.get<string>('JWT_REFRESH_SECRET') ||
+          'refresh-secret',
+      });
+
+      const redisKey = `refresh_token:${payload.sub}:${payload.jti}`;
+
+      await this.redisClient.del(redisKey);
+    } catch (error) {
+      throw new UnauthorizedException('Token is already expired or invalid');
+    }
+
+    return {};
   }
 
   async registerMosqueAdmin(dto: RegisterMosqueAdminDto) {
