@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,13 +11,55 @@ import { PasswordHasher } from '@nestjs/authentication';
 import { ApprovalStatus, Role } from '../generated/prisma/enums.js';
 import { RegisterUserDto } from './dto/register-user.dto.js';
 import { UpdateUserApprovalDto, UpdateUserDto } from './dto/update-user.dto.js';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import { Redis } from 'ioredis';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+    @Inject('REDIS_CLIENT') private readonly redisClient: Redis,
   ) {}
+
+  async generateTokenPair(userId: string, phoneNumber: string) {
+    const tokenId = crypto.randomUUID();
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(
+        { sub: userId, phoneNumber },
+        {
+          secret:
+            this.configService.get<string>('JWT_ACCESS_SECRET') ||
+            'access-secret',
+          expiresIn: (this.configService.get<string>(
+            'ACCESS_TOKEN_EXPIRES_AT',
+          ) || '15m') as any,
+        },
+      ),
+      this.jwtService.signAsync(
+        { sub: userId, phoneNumber, jti: tokenId },
+        {
+          secret:
+            this.configService.get<string>('JWT_REFRESH_SECRET') ||
+            'refresh-secret',
+          expiresIn: (this.configService.get<string>(
+            'REFRESH_TOKEN_EXPIRES_AT',
+          ) || '15m') as any,
+        },
+      ),
+    ]);
+    const sevenDaysInSeconds = 7 * 24 * 60 * 60;
+    await this.redisClient.set(
+      `refresh_token:${userId}:${tokenId}`,
+      'valid',
+      'EX',
+      sevenDaysInSeconds,
+    );
+    return { accessToken, refreshToken };
+  }
 
   async registerMosqueAdmin(dto: RegisterMosqueAdminDto) {
     const existingUser = await this.prisma.user.findUnique({

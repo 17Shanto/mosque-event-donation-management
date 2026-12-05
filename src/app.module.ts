@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { MosquesModule } from './mosques/mosques.module.js';
 import { UsersModule } from './users/users.module.js';
 import { EventsModule } from './events/events.module.js';
+import { RedisModule } from './redis/redis.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -30,6 +31,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     MosquesModule,
     UsersModule,
     EventsModule,
+    RedisModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService],

@@ -5,7 +5,6 @@ import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../../users/users.service.js';
 import { ApprovalStatus } from '../../generated/prisma/enums.js';
 
-
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(

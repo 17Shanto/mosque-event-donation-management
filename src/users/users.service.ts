@@ -87,4 +87,19 @@ export class UsersService {
     });
     return userList;
   }
+
+  async retriveUsserByPhoneNumber(phNumber: string) {
+    const isUserExist = await this.prisma.user.findUnique({
+      where: {
+        phoneNumber: phNumber,
+      },
+      select: this.userBaseSelect
+    });
+
+    if(!isUserExist){
+      throw new NotFoundException(`there is no registered user with this ${phNumber} phone number`)
+    }
+  }
+
+  async verifyPassword(planPassword: string, hashPassword: string){}
 }
