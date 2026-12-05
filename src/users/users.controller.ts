@@ -5,7 +5,7 @@ import { UsersService } from './users.service.js';
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) { }
 
   @Get('/mosque-admins')
   @ResponseMessage(
@@ -33,7 +33,7 @@ export class UsersController {
 
   @Get(':id')
   @ResponseMessage('User has been retrieved successfully')
-  async getMosqueAdminById(@Param('id') id: string) {
+  async retrieveUserById(@Param('id') id: string) {
     return await this.usersService.retrieveUserById(id);
   }
 
