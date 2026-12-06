@@ -39,12 +39,16 @@ export class AuthController {
   }
 
   @Put('/update/user/:id')
+  @UseGuards(AuthGuard('jwt'), RoleGuard)
+  @Roles(Role.SUPER_ADMIN, Role.MOSQUE_ADMIN, Role.GENERAL_USER)
   @ResponseMessage('your name has been updated successfully')
   async updateUser(@Param('id') id: string, @Body() dto: UpdateUserDto) {
     return await this.authService.updateUser(id, dto);
   }
 
   @Put('/approve-or-not/general-user/:id')
+  @UseGuards(AuthGuard('jwt'), RoleGuard)
+  @Roles(Role.SUPER_ADMIN, Role.MOSQUE_ADMIN)
   async approveGeneralUserOrNot(
     @Param('id') id: string,
     @Body() dto: UpdateUserApprovalDto,
