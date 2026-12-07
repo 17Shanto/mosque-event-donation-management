@@ -9,7 +9,4 @@ export class CreateEventDto {
 
   @IsDate()
   eventDate: Date;
-
-  @IsUUID()
-  mosqueId: string;
 }

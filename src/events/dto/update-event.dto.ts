@@ -6,7 +6,4 @@ export class UpdateEventDto {
 
   @IsString()
   description: string;
-
-  @IsDate()
-  eventDate: Date;
 }
