@@ -21,10 +21,17 @@ import { Role } from '../generated/prisma/enums.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { RoleGuard } from '../common/guards/roles.guards.js';
 import { AuthGuard } from '@nestjs/passport';
+import { RegisterSuperAdminDto } from './dto/register-admin.dto.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Post('/rgstr/71937/spr-admn')
+  @ResponseMessage('Super Admin registered successfully')
+  async registerSuperAdmin(@Body() dto: RegisterSuperAdminDto) {
+    return await this.authService.registerSuperAdmin(dto);
+  }
 
   @Post('/register/mosque-admin')
   @ResponseMessage('Registration submitted. Pending Super Admin approval')
@@ -49,6 +56,7 @@ export class AuthController {
   @Put('/approve-or-not/general-user/:id')
   @UseGuards(AuthGuard('jwt'), RoleGuard)
   @Roles(Role.SUPER_ADMIN, Role.MOSQUE_ADMIN)
+  @ResponseMessage('General user has been updated successfully')
   async approveGeneralUserOrNot(
     @Param('id') id: string,
     @Body() dto: UpdateUserApprovalDto,
@@ -59,7 +67,7 @@ export class AuthController {
   @Put('/approve-or-not/mosque-admin/:id')
   @UseGuards(AuthGuard('jwt'), RoleGuard)
   @Roles(Role.SUPER_ADMIN)
-  // @ResponseMessage('')
+  @ResponseMessage('Mosque Admin has been updated successfully')
   async approveMosqueAdminOrNot(
     @Param('id') id: string,
     @Body() dto: UpdateUserApprovalDto,

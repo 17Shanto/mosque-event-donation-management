@@ -19,6 +19,7 @@ import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import { LoginDto } from './dto/login.dto.js';
 import { UsersService } from '../users/users.service.js';
+import { RegisterSuperAdminDto } from './dto/register-admin.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -118,6 +119,38 @@ export class AuthService {
     }
 
     return {};
+  }
+
+  async registerSuperAdmin(dto: RegisterSuperAdminDto) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: {
+        phoneNumber: dto.phoneNumber,
+      },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('Phone number is already registered.');
+    }
+    const passwordHash = await this.passwordHasher.hash(dto.password);
+
+    const createSuperAdmin = await this.prisma.user.create({
+      data: {
+        fullName: dto.fullName,
+        phoneNumber: dto.phoneNumber,
+        passwordHash,
+        role: Role.SUPER_ADMIN,
+        approvalStatus: ApprovalStatus.APPROVED,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phoneNumber: true,
+        role: true,
+        approvalStatus: true,
+      },
+    });
+
+    return createSuperAdmin;
   }
 
   async registerMosqueAdmin(dto: RegisterMosqueAdminDto) {
