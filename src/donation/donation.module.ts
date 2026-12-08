@@ -3,9 +3,10 @@ import { DonationController } from './donation.controller.js';
 import { DonationService } from './donation.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EventsService } from '../events/events.service.js';
+import { UsersService } from '../users/users.service.js';
 
 @Module({
   controllers: [DonationController],
-  providers: [DonationService, PrismaService, EventsService],
+  providers: [DonationService,UsersService,PrismaService, EventsService],
 })
 export class DonationModule {}
