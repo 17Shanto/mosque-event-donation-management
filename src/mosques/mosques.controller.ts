@@ -12,8 +12,6 @@ export class MosquesController {
   constructor(private readonly mosquesService: MosquesService) {}
 
   @Get()
-  @UseGuards(AuthGuard('jwt'), RoleGuard)
-  @Roles(Role.SUPER_ADMIN, Role.MOSQUE_ADMIN, Role.GENERAL_USER)
   @ResponseMessage('Mosque list retrieved successfully')
   async getMosqueList() {
     return await this.mosquesService.getMosqueList();
