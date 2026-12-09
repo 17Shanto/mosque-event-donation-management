@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Post,
   Put,
   Req,
   UseGuards,
@@ -21,7 +22,7 @@ import { UpdateDonationEntry } from './dto/update-donation-entry.dto.js';
 export class DonationController {
   constructor(private readonly donationService: DonationService) {}
 
-  @Get('/entry/:eventId')
+  @Post('/entry/:eventId')
   @UseGuards(AuthGuard('jwt'), RoleGuard)
   @Roles(Role.MOSQUE_ADMIN, Role.GENERAL_USER)
   @ResponseMessage('Donation received!')
