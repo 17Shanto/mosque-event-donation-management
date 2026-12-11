@@ -53,7 +53,7 @@ npm install
 cp .env.example .env
 
 # Run database migrations / start the application
-npm run dev
+npm run start:dev
 ```
 
 
