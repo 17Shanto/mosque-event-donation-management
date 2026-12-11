@@ -33,10 +33,9 @@ This platform enables multiple mosques to register and manage their own donation
 
 ## Tech Stack
 
-* **Frontend:** `[Add frontend stack, e.g., React / Next.js / Tailwind CSS]`
-* **Backend:** `[Add backend stack, e.g., NestJS / Node.js / Express]`
-* **Database & ORM:** `[Add database/ORM, e.g., PostgreSQL / Prisma]`
-* **Other Tools:** `[Add auth, PDF/print styling, hosting, etc.]`
+* **Frontend:** `[ Next.js / Tailwind CSS]`
+* **Backend:** `[NestJS]`
+* **Database & ORM:** `[Prisma]`
 
 ## Setup & Installation
 
